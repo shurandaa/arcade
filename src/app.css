@@ -9,6 +9,16 @@
 	--accent: #174f40;
 	--accent-light: #e1eee7;
 	--highlight: #f3d36b;
+	--danger: #a3241c;
+	--danger-light: #fbe9e7;
+
+	/* Battleship: sea, ship, hit, and miss. Icons carry the meaning; color only supports it. */
+	--sea: #dcebf2;
+	--sea-strong: #b7d4e2;
+	--sea-ink: #12445a;
+	--ship: #5b6b66;
+	--hit: #a3241c;
+	--sunk: #3d1410;
 
 	--space-1: 0.5rem;
 	--space-2: 1rem;

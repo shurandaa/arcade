@@ -1,5 +1,5 @@
 export interface NavItem {
-	href: '/' | '/2048' | '/crossword' | '/about' | '/contact';
+	href: '/' | '/2048' | '/crossword' | '/games/battleship' | '/about' | '/contact';
 	label: string;
 }
 
@@ -7,6 +7,7 @@ export const navItems: NavItem[] = [
 	{ href: '/', label: 'Home' },
 	{ href: '/2048', label: '2048' },
 	{ href: '/crossword', label: 'Crossword' },
+	{ href: '/games/battleship', label: 'Battleship' },
 	{ href: '/about', label: 'About' },
 	{ href: '/contact', label: 'Contact' }
 ];
@@ -31,7 +32,12 @@ export const games: GameSlot[] = [
 		href: '/2048',
 		linkLabel: 'Play 2048'
 	},
-	{ title: 'On the horizon', description: 'Another idea can find a home here.' },
+	{
+		title: 'Battleship',
+		description: 'Two players, hidden fleets. Sink all five ships first, or challenge the AI.',
+		href: '/games/battleship',
+		linkLabel: 'Play Battleship'
+	},
 	{ title: 'Room to grow', description: 'The final slot is waiting for its game.' }
 ];
 

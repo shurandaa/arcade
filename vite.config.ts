@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import adapter from '@sveltejs/adapter-static';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
@@ -10,9 +10,8 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter({ fallback: '404.html' }),
-			// GitHub Pages serves the site from /<repo-name>; the deploy workflow sets BASE_PATH.
-			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
+			// A Node server, so pages can call the API from the server side (deployed on Render).
+			adapter: adapter()
 		})
 	],
 	test: {

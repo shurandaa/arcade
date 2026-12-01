@@ -16,7 +16,7 @@
 
 <section aria-labelledby="collection-title">
 	<p class="eyebrow">The collection</p>
-	<h2 id="collection-title">Two games now. Room for four.</h2>
+	<h2 id="collection-title">Three games now. Room for four.</h2>
 	<ul class="game-list">
 		{#each games as slot, index (slot.title)}
 			<GameCard game={slot} {index}>

@@ -17,7 +17,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
-		"@sveltejs/adapter-static": "^4.0.0",
+		"@sveltejs/adapter-node": "^6.0.6",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@types/node": "^22",
@@ -40,6 +40,6 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
-		"@shurandaa/arcade-core": "^1.1.0"
+		"@shurandaa/arcade-core": "^1.2.0"
 	}
 }
