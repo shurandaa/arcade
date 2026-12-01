@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { isYourTurn, matchup, statusText } from '#lib/battleship/status.ts';
 	import type { GameSummary } from '#lib/battleship/types.ts';
+	import Avatar from '#lib/components/Avatar.svelte';
 
 	interface Props {
 		games: GameSummary[];
@@ -14,6 +15,14 @@
 
 	let { games, action = 'open', canJoin = false, empty }: Props = $props();
 	let joining = $state<string | null>(null);
+
+	/** The host for open games, your opponent for your games, both players otherwise. */
+	const faces = (game: GameSummary) =>
+		action === 'join'
+			? [game.players[0]]
+			: game.you !== null
+				? [game.players[1 - game.you]]
+				: game.players;
 
 	const updated = (iso: string) =>
 		new Date(iso).toLocaleString(undefined, {
@@ -30,7 +39,17 @@
 	<ul class="games">
 		{#each games as game (game.id)}
 			<li class:your-turn={isYourTurn(game)}>
-				<div>
+				<div class="faces">
+					{#each faces(game) as player (player.seat)}
+						<Avatar
+							userId={player.userId}
+							version={player.avatarVersion}
+							name={player.displayName}
+							kind={player.kind}
+						/>
+					{/each}
+				</div>
+				<div class="details">
 					<p class="matchup">
 						{action === 'join' ? `Hosted by ${game.players[0].displayName}` : matchup(game)}
 					</p>
@@ -104,6 +123,20 @@
 
 	p {
 		margin: 0;
+	}
+
+	.faces {
+		display: flex;
+	}
+
+	.faces :global(.avatar + .avatar) {
+		margin-left: -12px;
+		box-shadow: 0 0 0 2px var(--paper);
+	}
+
+	.details {
+		flex: 1 1 12rem;
+		min-width: 0;
 	}
 
 	.matchup {

@@ -69,8 +69,8 @@ describe('statusText', () => {
 		winner: null,
 		moves: 0,
 		players: [
-			{ seat: 0, kind: 'human', displayName: 'Ada' },
-			{ seat: 1, kind: 'human', displayName: 'Bo' }
+			{ seat: 0, kind: 'human', displayName: 'Ada', userId: null, avatarVersion: null },
+			{ seat: 1, kind: 'human', displayName: 'Bo', userId: null, avatarVersion: null }
 		],
 		updatedAt: ''
 	};

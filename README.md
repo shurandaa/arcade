@@ -5,7 +5,7 @@ Shuran Zhao's small personal arcade, built with SvelteKit and Svelte 5. It inclu
 - **2048** (`/2048`): keyboard, swipe, and on-screen controls, animated tiles, saved progress, and seeded games you can replay.
 - **Mini crossword** (`/crossword`): the Project 1 word square, migrated to Svelte components.
 - **Battleship** (`/games/battleship`, `/games/battleship/[id]`): two-player Battleship with accounts. You can also challenge an AI. The game state lives in [`arcade-api`](https://github.com/shurandaa/arcade-api).
-- **Accounts** (`/login`, `/register`, and a log-out button in the header).
+- **Accounts** (`/login`, `/register`, `/profile`, and a log-out button in the header). You can add an avatar when you sign up, and change it later on the profile page.
 - **Home**, **About**, and **Contact** pages migrated from Project 1.
 
 The 2048 and Battleship rules come from the separately published package [`@shurandaa/arcade-core`](https://www.npmjs.com/package/@shurandaa/arcade-core) ([repository](https://github.com/shurandaa/arcade-core)). This app handles rendering, input, animation, and saving.
@@ -19,7 +19,10 @@ browser ──form / load──▶ SvelteKit server ──fetch + Bearer token�
 - The browser never calls the API. Every request goes through a `+page.server.ts` load function or form action, which calls `src/lib/server/api.ts`.
 - When you log in, the API returns a session token. SvelteKit stores it in an `httpOnly` cookie (`arcade_session`). `hooks.server.ts` reads that cookie, looks up the user with `GET /api/auth/me`, and sets `locals.user`. Only the user's id and display name are sent to the page.
 - The API removes the opponent's unsunk ships before it responds, so they never reach SvelteKit or the browser.
-- Each game page polls every 15 seconds while you wait for your opponent. It uses `invalidate('battleship:game')`, which reloads only the game data, not the whole page.
+- Polling, without reloading the page:
+  - While you wait, the game page asks `/games/battleship/[id]/updates` every 10 seconds, and again as soon as you return to the tab. That endpoint sends back only the game's `updatedAt`. The page reruns its load, with `invalidate('battleship:game')`, only when that value changes.
+  - The lobby refreshes its lists from `/games/battleship/lists` every 15 seconds.
+- Avatars are 50 × 50 in the header, the game lists, and the game room. Clicking your avatar in the header opens `/profile`, where you can zoom and drag to crop a new picture, remove it, or change your display name. The browser crops the picture on a canvas before it uploads it. The API then re-encodes it with sharp. Images load through `/avatars/[id]` on this site, so the browser never calls the API directly.
 - The boards use `isValidShot` and `isGameComplete` from arcade-core. The server makes the real decisions with the same functions.
 
 ## Run locally
@@ -62,6 +65,6 @@ The site runs on Render as a Node web service (`@sveltejs/adapter-node`), and `r
 
 - **Build command:** `npm ci && npm run build`
 - **Start command:** `node build`
-- **Environment:** `API_URL` (the arcade-api URL) and `ORIGIN` (this site's own public URL, which form actions need for their CSRF check)
+- **Environment:** `API_URL` (the arcade-api URL), `ORIGIN` (this site's own public URL, which form actions need for their CSRF check), and `BODY_SIZE_LIMIT=3M` (for avatar uploads)
 
 `.github/workflows/ci.yml` type-checks, tests, and builds each push. The site used to be published to GitHub Pages, but a static site can't run server code, so that workflow was removed.

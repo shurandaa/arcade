@@ -2,12 +2,14 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import AuthField from '#lib/components/auth/AuthField.svelte';
+	import AvatarPicker from '#lib/components/auth/AvatarPicker.svelte';
 	import FormAlert from '#lib/components/auth/FormAlert.svelte';
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
 	let submitting = $state(false);
+	let picker: AvatarPicker | undefined = $state();
 </script>
 
 <svelte:head>
@@ -21,8 +23,12 @@
 
 	<form
 		method="POST"
-		use:enhance={() => {
+		enctype="multipart/form-data"
+		use:enhance={async ({ formData }) => {
 			submitting = true;
+			// Upload only the cropped square, not the original photo.
+			const blob = await picker?.cropped();
+			if (blob) formData.set('avatar', blob, 'avatar.webp');
 			return async ({ update }) => {
 				await update({ reset: false });
 				submitting = false;
@@ -66,6 +72,7 @@
 			required
 			error={form?.fieldErrors?.confirm}
 		/>
+		<AvatarPicker bind:this={picker} error={form?.fieldErrors?.avatar} />
 		<button class="button" type="submit" disabled={submitting} aria-busy={submitting}>
 			{submitting ? 'Creating account…' : 'Create account'}
 		</button>

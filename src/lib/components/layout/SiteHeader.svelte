@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Avatar from '#lib/components/Avatar.svelte';
 	import { navItems } from '#lib/data/site.ts';
 
 	interface Props {
-		user: { id: string; displayName: string } | null;
+		user: { id: string; displayName: string; avatarVersion: number | null } | null;
 	}
 
 	let { user }: Props = $props();
@@ -35,13 +36,20 @@
 		</nav>
 		<div class="account" aria-label="Account">
 			{#if user}
-				<p class="who">
-					<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-						<circle cx="12" cy="8" r="4" fill="currentColor" />
-						<path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor" />
-					</svg>
-					<span><span class="visually-hidden">Logged in as </span>{user.displayName}</span>
-				</p>
+				<!-- The avatar opens the profile page, where it can be changed. -->
+				<a
+					class="who"
+					href={resolve('/profile')}
+					aria-current={currentRoute === '/profile' ? 'page' : undefined}
+					title="Your profile"
+				>
+					<Avatar userId={user.id} version={user.avatarVersion} name={user.displayName} />
+					<span
+						><span class="visually-hidden">Logged in as </span>{user.displayName}<span
+							class="visually-hidden">. Open your profile</span
+						></span
+					>
+				</a>
 				<form method="POST" action={resolve('/logout')}>
 					<button class="link-button" type="submit">Log out</button>
 				</form>
@@ -142,11 +150,15 @@
 		background: var(--ink);
 	}
 
-	.who {
+	.account a.who {
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.5rem;
 		margin: 0;
+		padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+		border-radius: 999px;
+		color: var(--ink);
+		text-decoration: none;
 		font-weight: 650;
 		max-width: 14rem;
 		overflow: hidden;

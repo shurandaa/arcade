@@ -14,3 +14,6 @@ services:
       # This site's public URL. adapter-node needs it so form actions pass the CSRF check.
       - key: ORIGIN
         sync: false
+      # Avatar uploads without JavaScript send the original file (up to 2 MB); the default limit is 512 KB.
+      - key: BODY_SIZE_LIMIT
+        value: 3M

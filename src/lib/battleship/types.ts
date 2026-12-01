@@ -6,6 +6,15 @@ export interface User {
 	email: string;
 	displayName: string;
 	createdAt: string;
+	avatarVersion: number | null;
+}
+
+/** Who a player is, enough to draw their name and avatar. */
+export interface PlayerIdentity {
+	kind: PlayerKind;
+	displayName: string | null;
+	userId: string | null;
+	avatarVersion: number | null;
 }
 
 export type Seat = 0 | 1;
@@ -20,10 +29,8 @@ export interface LastShot {
 	sunk: string | null;
 }
 
-export interface PlayerView {
+export interface PlayerView extends PlayerIdentity {
 	seat: Seat;
-	kind: PlayerKind;
-	displayName: string | null;
 	isYou: boolean;
 	board: BattleshipBoard | null;
 }
@@ -51,7 +58,7 @@ export interface GameSummary {
 	turn: Seat | null;
 	winner: Seat | null;
 	moves: number;
-	players: { seat: Seat; kind: PlayerKind; displayName: string | null }[];
+	players: (PlayerIdentity & { seat: Seat })[];
 	updatedAt: string;
 }
 

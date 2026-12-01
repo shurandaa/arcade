@@ -5,10 +5,43 @@
 	import FormAlert from '#lib/components/auth/FormAlert.svelte';
 	import GameList from '#lib/components/battleship/GameList.svelte';
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
+	import type { GameLists } from '#lib/battleship/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let creating = $state(false);
+
+	const POLL_MS = 15_000;
+	/** Newer lists from polling. Shown instead of the page data once they arrive. */
+	let live = $state<GameLists | null>(null);
+
+	// A fresh page load (after creating or joining) replaces whatever polling found.
+	$effect(() => {
+		void data.lists;
+		live = null;
+	});
+
+	async function refreshLists() {
+		try {
+			const res = await fetch('/games/battleship/lists', { cache: 'no-store' });
+			if (res.ok) live = (await res.json()) as GameLists;
+		} catch {
+			// Keep showing the last lists; the next tick tries again.
+		}
+	}
+
+	// Polling: keep the open games and your games current without reloading the page.
+	$effect(() => {
+		const timer = setInterval(() => {
+			if (document.visibilityState === 'visible') void refreshLists();
+		}, POLL_MS);
+		const onVisible = () => document.visibilityState === 'visible' && void refreshLists();
+		document.addEventListener('visibilitychange', onVisible);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', onVisible);
+		};
+	});
 </script>
 
 <svelte:head>
@@ -16,9 +49,9 @@
 </svelte:head>
 
 <PageIntro eyebrow="Game 03 / Two players, hidden fleets" title="Battleship.">
-	Each player gets a 10 × 10 sea with five ships placed at random. Take turns firing at the enemy's
-	waters; the first to sink the whole fleet wins. The board does not update by itself while you
-	play: it checks for your opponent's move every 15 seconds, or you can reload.
+	Each player gets a 10 × 10 sea with five ships placed at random. Whoever joins a game fires first,
+	then you take turns; the first to sink the whole fleet wins. While you wait, the page checks for
+	your opponent's move every 10 seconds, and this list refreshes every 15.
 </PageIntro>
 
 <FormAlert message={form?.message} />
@@ -76,7 +109,7 @@
 				<section aria-labelledby="mine-title">
 					<h2 id="mine-title">Your games</h2>
 					<GameList
-						games={lists.value.mine}
+						games={(live ?? lists.value).mine}
 						empty="You haven't played yet. Start a new game or join an open one."
 					/>
 				</section>
@@ -84,7 +117,7 @@
 			<section aria-labelledby="open-title">
 				<h2 id="open-title">Open games</h2>
 				<GameList
-					games={lists.value.waiting}
+					games={(live ?? lists.value).waiting}
 					action="join"
 					canJoin={data.user !== null}
 					empty="No one is waiting for an opponent right now."
@@ -92,7 +125,7 @@
 			</section>
 			<section aria-labelledby="finished-title">
 				<h2 id="finished-title">Recently finished</h2>
-				<GameList games={lists.value.finished} empty="No games have finished yet." />
+				<GameList games={(live ?? lists.value).finished} empty="No games have finished yet." />
 			</section>
 		</div>
 	{/if}

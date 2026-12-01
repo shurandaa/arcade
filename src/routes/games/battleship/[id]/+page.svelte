@@ -9,12 +9,14 @@
 	import { statusText } from '#lib/battleship/status.ts';
 	import type { LastShot, Seat } from '#lib/battleship/types.ts';
 	import FormAlert from '#lib/components/auth/FormAlert.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
 	import Board from '#lib/components/battleship/Board.svelte';
 	import FleetStatus from '#lib/components/battleship/FleetStatus.svelte';
 	import Legend from '#lib/components/battleship/Legend.svelte';
 	import type { PageProps } from './$types';
 
-	const POLL_MS = 15_000;
+	/** How often to ask the server whether the game changed while you wait. */
+	const POLL_MS = 10_000;
 
 	let { data, form }: PageProps = $props();
 
@@ -29,7 +31,7 @@
 
 	let pending = $state<Coordinate | null>(null);
 	let busy = $state<'join' | 'ai' | null>(null);
-	let refreshing = $state(false);
+	let checking = $state(false);
 
 	function describe(shot: LastShot | null | undefined, who: string): string {
 		if (!shot) return '';
@@ -68,16 +70,39 @@
 			: `Waiting for ${them?.displayName} to fire.`;
 	});
 
-	// Polling: while it's not your move, check for the opponent's move without reloading the page.
+	/**
+	 * Polling: ask the SvelteKit server for the game's `updatedAt` only. If it
+	 * changed (the opponent fired or joined), rerun this page's load to get the
+	 * new boards. The page itself never reloads.
+	 */
+	async function checkForUpdates() {
+		if (checking || pending || busy) return;
+		checking = true;
+		try {
+			const res = await fetch(`/games/battleship/${game.id}/updates`, { cache: 'no-store' });
+			if (res.ok) {
+				const { updatedAt } = (await res.json()) as { updatedAt: string };
+				if (updatedAt !== game.updatedAt) await invalidate('battleship:game');
+			}
+		} catch {
+			// Offline or the server is waking up: try again on the next tick.
+		} finally {
+			checking = false;
+		}
+	}
+
+	// While it's not your move, check every few seconds, and right away when you come back to the tab.
 	$effect(() => {
 		if (game.status === 'finished' || yourTurn) return;
-		const timer = setInterval(async () => {
-			if (document.visibilityState !== 'visible' || pending || busy) return;
-			refreshing = true;
-			await invalidate('battleship:game').catch(() => {});
-			refreshing = false;
+		const timer = setInterval(() => {
+			if (document.visibilityState === 'visible') void checkForUpdates();
 		}, POLL_MS);
-		return () => clearInterval(timer);
+		const onVisible = () => document.visibilityState === 'visible' && void checkForUpdates();
+		document.addEventListener('visibilitychange', onVisible);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', onVisible);
+		};
 	});
 </script>
 
@@ -88,11 +113,28 @@
 <p class="back"><a href={resolve('/games/battleship')}>← All Battleship games</a></p>
 
 <header class="room">
-	<p class="eyebrow">
-		Battleship · {game.players[0].displayName} vs {game.players[1].kind === 'open'
-			? 'open seat'
-			: game.players[1].displayName}
-	</p>
+	<p class="eyebrow">Battleship{game.vsAi ? ' · vs AI' : ''}</p>
+	<ul class="players" aria-label="Players">
+		{#each game.players as player (player.seat)}
+			{@const toFire = game.status === 'active' && game.turn === player.seat}
+			<li class:to-fire={toFire}>
+				<Avatar
+					userId={player.userId}
+					version={player.avatarVersion}
+					name={player.displayName}
+					kind={player.kind}
+				/>
+				<span class="player-name">
+					{player.kind === 'open' ? 'Open seat' : player.displayName}{player.isYou ? ' (you)' : ''}
+				</span>
+				{#if toFire}<span class="badge">To fire</span>{/if}
+				{#if game.status === 'finished' && game.winner === player.seat}<span class="badge"
+						>Winner</span
+					>{/if}
+			</li>
+			{#if player.seat === 0}<li class="vs" aria-hidden="true">vs</li>{/if}
+		{/each}
+	</ul>
 	<h1
 		class="headline"
 		class:win={game.status === 'finished' && game.winner === game.you}
@@ -120,11 +162,11 @@
 	<p class="live" role="status" aria-live="polite">{announcement}</p>
 	{#if game.status !== 'finished'}
 		<p class="poll">
-			{refreshing
-				? 'Checking for updates…'
-				: yourTurn
-					? 'Your move.'
-					: 'Checks for updates every 15 seconds.'}
+			{yourTurn
+				? 'Your move.'
+				: checking
+					? 'Checking for updates…'
+					: `Checks for ${game.status === 'waiting' ? 'a new player' : "your opponent's move"} every ${POLL_MS / 1000} seconds.`}
 		</p>
 	{/if}
 </header>
@@ -256,6 +298,49 @@
 
 	.room {
 		margin-bottom: var(--space-3);
+	}
+
+	.players {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-2);
+		list-style: none;
+		padding: 0;
+		margin: 0 0 var(--space-2);
+	}
+
+	.players li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+		border: 2px solid transparent;
+		border-radius: 999px;
+		min-width: 0;
+	}
+
+	.players li.to-fire {
+		border-color: var(--accent);
+		background: var(--accent-light);
+	}
+
+	.players .vs {
+		padding: 0;
+		color: var(--muted);
+		font-weight: 650;
+	}
+
+	.player-name {
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	.badge {
+		font-size: var(--text-small);
+		font-weight: 750;
+		color: var(--accent);
+		white-space: nowrap;
 	}
 
 	.headline {
