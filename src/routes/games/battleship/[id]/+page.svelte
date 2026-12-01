@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Coordinate } from '@shurandaa/arcade-core';
 	import { isGameComplete } from '@shurandaa/arcade-core';
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -176,7 +177,7 @@
 <div class="boards">
 	{#if game.you !== null && them}
 		<section class="target" aria-labelledby="target-title">
-			<h2 id="target-title">Enemy waters</h2>
+			<h2 id="target-title" tabindex="-1">Enemy waters</h2>
 			<p class="hint">
 				{#if yourTurn}
 					Where you fire. Use the arrow keys to aim and Enter to fire, or tap a cell.
@@ -187,15 +188,20 @@
 			{#if them.board}
 				<form
 					method="POST"
-					action="?/shoot"
+					action="?/shoot#target-title"
 					use:enhance={({ submitter }) => {
-						const [x, y] = String((submitter as HTMLButtonElement | null)?.value ?? '')
-							.split(',')
-							.map(Number);
+						const value = String((submitter as HTMLButtonElement | null)?.value ?? '');
+						const [x, y] = value.split(',').map(Number);
 						pending = { x, y };
 						return async ({ update }) => {
 							await update();
 							pending = null;
+							// SvelteKit moves focus to the top of the page after a successful action.
+							// Put it back on the cell just fired at, or on this board's heading if
+							// the cells are no longer buttons (it's now the opponent's turn).
+							await tick();
+							const cell = document.querySelector<HTMLElement>(`[data-cell="${value}"]`);
+							(cell ?? document.getElementById('target-title'))?.focus({ preventScroll: true });
 						};
 					}}
 				>
